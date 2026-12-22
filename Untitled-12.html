@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LIBRARY — ระบบบริหารจัดการห้องสมุด</title>
+  <style>
+    /* =========================================================
+       1. DESIGN TOKENS & RESET (NAIIN.COM STYLE + BOOK WATERMARK)
+       ========================================================= */
+    :root {
+      --primary: #0055B3;
+      --primary-dark: #003D82;
+      --accent: #14B88A;
+      --accent-dark: #0F9670;
+      --gold: #D9A441;
+      --danger: #D93838;
+      --cream: #FAF4EB;
+      --bg: #EDF3FA;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(0, 55, 130, 0.08);
+      --radius: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, 'Sarabun', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%230055B3' stroke-opacity='0.065' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Open Book --%3E%3Cpath d='M22 48c10-6 22-6 30 0v28c-8-6-20-6-30 0V48zM82 48c-10-6-22-6-30 0v28c8-6 20-6 30 0V48z' transform='rotate(-12 52 62)'/%3E%3C!-- Stacked Books --%3E%3Crect x='115' y='34' width='42' height='10' rx='3'/%3E%3Crect x='110' y='46' width='48' height='10' rx='3'/%3E%3Crect x='118' y='58' width='40' height='10' rx='3'/%3E%3C!-- Closed Hardcover Book --%3E%3Cpath d='M120 120h28a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4h-28a4 4 0 0 1-4-4v-32a4 4 0 0 1 4-4zm0 32h32' transform='rotate(10 134 140)'/%3E%3C!-- Bookmark & Sparkles --%3E%3Cpath d='M36 122h18v32l-9-7-9 7v-32z' transform='rotate(-8 45 138)'/%3E%3Ccircle cx='92' cy='28' r='2.5' fill='%2314B88A' fill-opacity='0.14' stroke='none'/%3E%3Ccircle cx='84' cy='102' r='3' fill='%230055B3' fill-opacity='0.09' stroke='none'/%3E%3Ccircle cx='164' cy='96' r='2' fill='%23D9A441' fill-opacity='0.18' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+        radial-gradient(rgba(0, 85, 179, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, #E8F1FC 0%, #F4F7FB 50%, #F9F6F0 100%);
+      background-size: 180px 180px, 24px 24px, 100% 100%;
+      background-attachment: fixed;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Background Glows */
+    .bg-glow {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+    .bg-glow-1 {
+      width: 340px;
+      height: 340px;
+      background: #BFDBFE;
+      top: -80px;
+      left: -80px;
+    }
+    .bg-glow-2 {
+      width: 300px;
+      height: 300px;
+      background: #A7F3D0;
+      bottom: 40px;
+      right: -80px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* =========================================================
+       2. HEADER (#0055B3 WITH SHEEN)
+       ========================================================= */
+    .site-header {
+      background: linear-gradient(135deg, var(--primary) 0%, #0066CC 55%, var(--primary-dark) 100%);
+      color: #FFFFFF;
+      padding: 12px 0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 16px rgba(0, 55, 130, 0.18);
+      overflow: hidden;
+    }
+    .header-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.12) 48%, rgba(255,255,255,0) 65%);
+      pointer-events: none;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .logo {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      user-select: none;
+    }
+    .logo-text {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      line-height: 1;
+    }
+    .logo-curve {
+      width: 102px;
+      height: 10px;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .cart-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: #FF4D4F;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+    .btn-member-pill {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(20, 184, 138, 0.35);
+      transition: transform 0.15s, background 0.2s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-member-pill:hover {
+      background: var(--accent-dark);
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================
+       3. SEARCH & CATEGORY STRIP
+       ========================================================= */
+    .search-strip {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      z-index: 40;
+    }
+    .search-inner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-box {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--muted);
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 42px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 99px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #F8FAFC;
+      font-family: inherit;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(0, 85, 179, 0.12);
+    }
+    .btn-category {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      padding: 9px 14px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-category:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .category-drawer {
+      display: none;
+      padding-top: 12px;
+    }
+    .category-drawer.open {
+      display: block;
+    }
+    .cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cat-chip {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: #EFF6FF;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #BFDBFE;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .cat-chip:hover {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* =========================================================
+       4. MAIN CONTENT & 5 QUICK-NAV CIRCLES
+       ========================================================= */
+    .main-content {
+      flex: 1;
+      padding-top: 20px;
+      padding-bottom: 48px;
+    }
+    .quick-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 22px;
+      overflow-x: auto;
+      padding: 4px 2px 8px;
+    }
+    .quick-item {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      min-width: 68px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+    .quick-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2.5px solid #93C5FD;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+    .quick-item:hover .quick-circle,
+    .quick-item.active .quick-circle {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0, 85, 179, 0.24);
+    }
+    .quick-item.active span {
+      color: var(--primary);
+    }
+
+    /* Tabs */
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       5. CAROUSEL BANNER WITH RIGHT-SIDE BOOK STACK SVG
+       ========================================================= */
+    .carousel-wrapper {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 22px;
+    }
+    .carousel-track {
+      display: flex;
+      transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .banner-slide {
+      min-width: 100%;
+      padding: 28px 34px 36px;
+      color: #FFFFFF;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 230px;
+    }
+    .slide-1 { background: linear-gradient(125deg, #003D82 0%, #0066CC 58%, #1CA39C 100%); }
+    .slide-2 { background: linear-gradient(125deg, #0F766E 0%, #14B88A 62%, #38BDF8 100%); }
+    .slide-3 { background: linear-gradient(125deg, #1E3A8A 0%, #2563EB 65%, #0EA5E9 100%); }
+
+    .banner-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+    .orb-a { width: 280px; height: 280px; right: -40px; top: -60px; }
+    .orb-b { width: 230px; height: 230px; right: 10px; bottom: -70px; }
+    .orb-c { width: 250px; height: 250px; right: -20px; top: -40px; }
+
+    .banner-content {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      max-width: 540px;
+    }
+    .banner-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .banner-content h2 {
+      font-size: 26px;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    .banner-content p {
+      font-size: 14px;
+      opacity: 0.94;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+    .banner-btn {
+      background: #FFFFFF;
+      color: var(--primary-dark);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      font-family: inherit;
+      transition: transform 0.15s ease;
+    }
+    .banner-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Right-side Illustrated Book Stack */
+    .banner-visual {
+      position: relative;
+      z-index: 2;
+      flex: 0 0 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .book-stack-svg {
+      width: 100%;
+      max-width: 310px;
+      height: auto;
+      filter: drop-shadow(0 14px 22px rgba(0, 20, 50, 0.28));
+      animation: floatBooks 5s ease-in-out infinite;
+    }
+    @keyframes floatBooks {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .sparkle {
+      transform-origin: center;
+      animation: twinkle 2.6s ease-in-out infinite;
+    }
+    .sparkle-delay {
+      animation-delay: 1.1s;
+    }
+    .sparkle-delay-2 {
+      animation-delay: 1.8s;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 3;
+    }
+    .carousel-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s;
+    }
+    .carousel-dot.active {
+      background: #FFFFFF;
+      width: 24px;
+      border-radius: 99px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .kpi-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .text-blue { color: var(--primary); }
+    .text-danger { color: var(--danger); }
+
+    /* =========================================================
+       6. WARM CREAM BOOKSHELF & BOOK CARDS
+       ========================================================= */
+    .cream-shelf {
+      background-color: var(--cream);
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23B4915F' stroke-opacity='0.08' stroke-width='1.5'%3E%3Cpath d='M20 35c8-4 16-4 22 0v20c-6-4-14-4-22 0V35zm44 0c-8-4-16-4-22 0v20c6-4 14-4 22 0V35z'/%3E%3Crect x='76' y='78' width='28' height='8' rx='2'/%3E%3Crect x='72' y='88' width='32' height='8' rx='2'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(rgba(180, 145, 95, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180, 145, 95, 0.05) 1px, transparent 1px);
+      background-size: 120px 120px, 20px 20px, 20px 20px;
+      border: 1px solid #EDE0CE;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.8),
+        0 10px 26px rgba(120, 90, 45, 0.08);
+    }
+    .shelf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 16px;
+    }
+    .shelf-title {
+      font-size: 20px;
+      color: #2B2118;
+    }
+    .shelf-subtitle {
+      font-size: 13px;
+      color: #7C6A58;
+    }
+    .link-all {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .book-scroll-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    .book-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      min-width: 175px;
+      max-width: 195px;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .book-grid .book-card {
+      min-width: 0;
+      max-width: none;
+      width: 100%;
+    }
+    .book-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+    .book-cover {
+      height: 185px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #FFFFFF;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover-0 { background: linear-gradient(145deg, #1E3A8A, #3B82F6); }
+    .cover-1 { background: linear-gradient(145deg, #0F766E, #14B8A6); }
+    .cover-2 { background: linear-gradient(145deg, #7C2D12, #EA580C); }
+    .cover-3 { background: linear-gradient(145deg, #4C1D95, #8B5CF6); }
+    .cover-4 { background: linear-gradient(145deg, #831843, #EC4899); }
+
+    .ribbon {
+      position: absolute;
+      top: 12px;
+      right: -28px;
+      background: linear-gradient(90deg, #F59E0B, #FBBF24);
+      color: #3D2800;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 30px;
+      transform: rotate(45deg);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .status-pill {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .pill-available { background: #14B88A; color: #FFFFFF; }
+    .pill-borrowed { background: #DC2626; color: #FFFFFF; }
+
+    .cover-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    }
+    .book-info {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+    }
+    .book-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .book-author {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .book-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 8px;
+      font-size: 11px;
+    }
+    .format-tag {
+      background: #EFF6FF;
+      color: var(--primary);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       7. PANELS, FORMS, BUTTONS & TABLES
+       ========================================================= */
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .panel-head h2, .panel-head h3 {
+      font-size: 18px;
+      color: var(--text);
+    }
+    .result-count {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .filter-bar select,
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #FFFFFF;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .form-actions-end {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #E2E8F0;
+      color: var(--text);
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-outline-sm {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: inherit;
+    }
+    .btn-edit { background: #E0F2FE; color: #0369A1; }
+    .btn-del { background: #FEE2E2; color: #B91C1C; }
+    .btn-return { background: #DCFCE7; color: #15803D; }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: #F8FAFC;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-green { background: #DCFCE7; color: #15803D; }
+    .badge-red { background: #FEE2E2; color: #B91C1C; }
+    .badge-gray { background: #E2E8F0; color: #475569; }
+
+    /* =========================================================
+       8. FOOTER, MODAL & TOAST
+       ========================================================= */
+    .site-footer {
+      text-align: center;
+      padding: 20px 0;
+      color: var(--muted);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.78);
+      margin-top: auto;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 380px;
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 8px; }
+    .modal-msg { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================
+       9. RESPONSIVE BREAKPOINTS
+       ========================================================= */
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .book-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .banner-slide { padding: 26px 24px 36px; gap: 16px; }
+      .banner-visual { flex: 0 0 240px; }
+    }
+    @media (max-width: 680px) {
+      .banner-slide {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 20px 38px;
+      }
+      .banner-content h2 { font-size: 20px; }
+      .banner-visual {
+        width: 100%;
+        flex: none;
+        margin-top: 6px;
+        justify-content: flex-end;
+      }
+      .book-stack-svg {
+        max-width: 220px;
+      }
+    }
+    @media (max-width: 580px) {
+      .filter-bar { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .logo-text { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Ambient Glows -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <!-- Header (naiin.com style) -->
+  <header class="site-header">
+    <div class="header-sheen"></div>
+    <div class="container header-inner">
+      <div class="logo" onclick="switchTab('home')">
+        <span class="logo-text">LIBRARY</span>
+        <svg class="logo-curve" viewBox="0 0 120 14" fill="none">
+          <path d="M4 10C38 2 82 2 116 10" stroke="#5CE1E6" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" onclick="switchTab('borrow')" title="รายการยืม-คืน">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="cart-badge" id="activeBorrowBadge">0</span>
+        </button>
+        <button type="button" class="btn-member-pill" onclick="switchTab('members')">
+          จัดการสมาชิก
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Search & Category Bar -->
+  <div class="search-strip">
+    <div class="container search-inner">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="globalSearch" placeholder="ค้นหาจาก ชื่อหนังสือ, ผู้แต่ง, รหัส ISBN หรือหมวดหมู่..." oninput="handleGlobalSearch(this.value)">
+      </div>
+      <button type="button" class="btn-category" onclick="toggleCategoryDrawer()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span>หมวดหมู่</span>
+      </button>
+    </div>
+    <div class="container category-drawer" id="categoryDrawer">
+      <div class="cat-chips" id="categoryChips"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="container main-content">
+    <!-- Quick Action Circular Buttons (5 Modules) -->
+    <nav class="quick-nav">
+      <button type="button" class="quick-item active" data-tab="home" onclick="switchTab('home')">
+        <div class="quick-circle">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </div>
+        <span>หน้าแรก</span>
+      </button>
+      <button type="button" class="quick-item" data-tab="search" onclick="switchTab('search')">
+        <div class="quick-circle">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <span>สืบค้น</span>
+      </button>
+      <button type="button" class="quick-item" data-tab="books" onclick="switchTab('books')">
+        <div class="quick-circle">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </div>
+        <span>หนังสือ</span>
+      </button>
+      <button type="button" class="quick-item" data-tab="members" onclick="switchTab('members')">
+        <div class="quick-circle">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+        <span>สมาชิก</span>
+      </button>
+      <button type="button" class="quick-item" data-tab="borrow" onclick="switchTab('borrow')">
+        <div class="quick-circle">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+        </div>
+        <span>ยืม-คืน</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: HOME / DASHBOARD -->
+    <section id="tab-home" class="tab-panel active">
+      <!-- Banner Carousel -->
+      <div class="carousel-wrapper">
+        <div class="carousel-track" id="carouselTrack">
+          <!-- Slide 1 -->
+          <div class="banner-slide slide-1">
+            <div class="banner-orb orb-a"></div>
+            <div class="banner-content">
+              <span class="banner-tag">อัปเดตล่าสุด</span>
+              <h2>คลังความรู้ยุคใหม่ พร้อมยืมได้ทุกวัน</h2>
+              <p>ค้นหาหนังสือ เล่มจริง อีบุ๊ก และหนังสือเสียง พร้อมระบบคำนวณค่าปรับอัตโนมัติ</p>
+              <button type="button" class="banner-btn" onclick="switchTab('search')">เลือกดูหนังสือทั้งหมด</button>
+            </div>
+            <div class="banner-visual banner-slot-1" aria-hidden="true"></div>
+          </div>
+          <!-- Slide 2 -->
+          <div class="banner-slide slide-2">
+            <div class="banner-orb orb-b"></div>
+            <div class="banner-content">
+              <span class="banner-tag">บริการสมาชิก</span>
+              <h2>สมัครสมาชิกใหม่ ยืมได้สูงสุด 5 เล่ม</h2>
+              <p>ระยะเวลายืมมาตรฐาน 7 วัน หากเกินกำหนดระบบคำนวณค่าปรับวันละ 10 บาท</p>
+              <button type="button" class="banner-btn" onclick="switchTab('members')">ไปหน้าจัดการสมาชิก</button>
+            </div>
+            <div class="banner-visual banner-slot-2" aria-hidden="true"></div>
+          </div>
+          <!-- Slide 3 -->
+          <div class="banner-slide slide-3">
+            <div class="banner-orb orb-c"></div>
+            <div class="banner-content">
+              <span class="banner-tag">รายงานสถิติ</span>
+              <h2>ติดตามสถานะคลังหนังสือแบบเรียลไทม์</h2>
+              <p>ข้อมูลทั้งหมดถูกบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ (localStorage)</p>
+              <button type="button" class="banner-btn" onclick="switchTab('borrow')">จัดการยืม-คืน</button>
+            </div>
+            <div class="banner-visual banner-slot-3" aria-hidden="true"></div>
+          </div>
+          <!-- Slide 2 -->
+          <div class="banner-slide slide-2">
+            <div class="banner-orb orb-b"></div>
+            <div class="banner-content">
+              <span class="banner-tag">บริการสมาชิก</span>
+              <h2>สมัครสมาชิกใหม่ ยืมได้สูงสุด 5 เล่ม</h2>
+              <p>ระยะเวลายืมมาตรฐาน 7 วัน หากเกินกำหนดระบบคำนวณค่าปรับวันละ 10 บาท</p>
+              <button type="button" class="banner-btn" onclick="switchTab('members')">ไปหน้าจัดการสมาชิก</button>
+            </div>
+            <div class="banner-visual book-stack-slot" aria-hidden="true"></div>
+          </div>
+          <!-- Slide 3 -->
+          <div class="banner-slide slide-3">
+            <div class="banner-orb orb-c"></div>
+            <div class="banner-content">
+              <span class="banner-tag">รายงานสถิติ</span>
+              <h2>ติดตามสถานะคลังหนังสือแบบเรียลไทม์</h2>
+              <p>ข้อมูลทั้งหมดถูกบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ (localStorage)</p>
+              <button type="button" class="banner-btn" onclick="switchTab('borrow')">จัดการยืม-คืน</button>
+            </div>
+            <div class="banner-visual book-stack-slot" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="carousel-dots" id="carouselDots"></div>
+      </div>
+
+      <!-- KPI Summary Row -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">หนังสือทั้งหมด</div>
+          <div class="kpi-value" id="kpiTotalBooks">0</div>
+          <div class="kpi-sub" id="kpiAvailableBooks">พร้อมยืม 0 เล่ม</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">สมาชิกทั้งหมด</div>
+          <div class="kpi-value" id="kpiTotalMembers">0</div>
+          <div class="kpi-sub">สถานะใช้งานปกติ</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">กำลังถูกยืม</div>
+          <div class="kpi-value text-blue" id="kpiBorrowed">0</div>
+          <div class="kpi-sub" id="kpiReturned">คืนแล้ว 0 รายการ</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ค่าปรับรวม</div>
+          <div class="kpi-value text-danger" id="kpiTotalFine">0 ฿</div>
+          <div class="kpi-sub" id="kpiOverdueCount">เกินกำหนด 0 รายการ</div>
+        </div>
+      </div>
+
+      <!-- Warm Cream Bookshelf Section -->
+      <div class="cream-shelf">
+        <div class="shelf-header">
+          <div>
+            <h3 class="shelf-title">หนังสือแนะนำ &amp; ยอดนิยม</h3>
+            <p class="shelf-subtitle">เลื่อนดูรายการหนังสือพร้อมยืมได้ทันที</p>
+          </div>
+          <button type="button" class="link-all" onclick="switchTab('search')">ดูทั้งหมด &gt;</button>
+        </div>
+        <div class="book-scroll-row" id="featuredBooksRow"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ONLINE SEARCH -->
+    <section id="tab-search" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>สืบค้นหนังสือออนไลน์</h2>
+          <span class="result-count" id="searchResultCount">0 รายการ</span>
+        </div>
+        <div class="filter-bar">
+          <select id="filterCategory" onchange="renderSearchCatalog()">
+            <option value="">ทุกหมวดหมู่</option>
+          </select>
+          <select id="filterFormat" onchange="renderSearchCatalog()">
+            <option value="">ทุกรูปแบบ</option>
+            <option value="เล่มจริง">เล่มจริง</option>
+            <option value="E-Book">E-Book</option>
+            <option value="หนังสือเสียง">หนังสือเสียง</option>
+          </select>
+          <select id="filterStatus" onchange="renderSearchCatalog()">
+            <option value="">ทุกสถานะ</option>
+            <option value="available">พร้อมยืม</option>
+            <option value="borrowed">ถูกยืมอยู่</option>
+          </select>
+        </div>
+        <div class="book-grid" id="searchBooksGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BOOK MANAGEMENT -->
+    <section id="tab-books" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>เพิ่ม / จัดการหนังสือหลายรูปแบบ</h2>
+        </div>
+        <form id="bookForm" class="form-grid" onsubmit="handleSaveBook(event)">
+          <input type="hidden" id="editBookId">
+          <div class="form-group">
+            <label for="bookTitle">ชื่อหนังสือ *</label>
+            <input type="text" id="bookTitle" required placeholder="เช่น บริหารธุรกิจยุค AI">
+          </div>
+          <div class="form-group">
+            <label for="bookAuthor">ผู้แต่ง *</label>
+            <input type="text" id="bookAuthor" required placeholder="เช่น ดร. สมชาย ใจดี">
+          </div>
+          <div class="form-group">
+            <label for="bookCategory">หมวดหมู่ *</label>
+            <input type="text" id="bookCategory" required placeholder="เช่น เทคโนโลยี, บริหารธุรกิจ">
+          </div>
+          <div class="form-group">
+            <label for="bookFormat">รูปแบบ *</label>
+            <select id="bookFormat" required>
+              <option value="เล่มจริง">เล่มจริง</option>
+              <option value="E-Book">E-Book</option>
+              <option value="หนังสือเสียง">หนังสือเสียง</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="bookIsbn">รหัส ISBN</label>
+            <input type="text" id="bookIsbn" placeholder="978-616-XXX-XXX-X">
+          </div>
+          <div class="form-group form-actions-end">
+            <button type="submit" class="btn-primary" id="bookSubmitBtn">บันทึกหนังสือ</button>
+            <button type="button" class="btn-secondary" onclick="resetBookForm()">ล้างฟอร์ม</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>รายการหนังสือในระบบ</h3>
+          <button type="button" class="btn-outline-sm" onclick="resetDemoData()">รีเซ็ตข้อมูลตัวอย่าง</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ชื่อหนังสือ</th>
+                <th>ผู้แต่ง</th>
+                <th>หมวดหมู่</th>
+                <th>รูปแบบ</th>
+                <th>สถานะ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="booksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEMBER MANAGEMENT -->
+    <section id="tab-members" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>ลงทะเบียนสมาชิกใหม่</h2>
+        </div>
+        <form id="memberForm" class="form-grid" onsubmit="handleSaveMember(event)">
+          <div class="form-group">
+            <label for="memberName">ชื่อ-นามสกุล *</label>
+            <input type="text" id="memberName" required placeholder="เช่น นางสาวแพรวา สุขใจ">
+          </div>
+          <div class="form-group">
+            <label for="memberPhone">เบอร์โทรศัพท์ *</label>
+            <input type="tel" id="memberPhone" required placeholder="08X-XXX-XXXX">
+          </div>
+          <div class="form-group">
+            <label for="memberEmail">อีเมล</label>
+            <input type="email" id="memberEmail" placeholder="name@example.com">
+          </div>
+          <div class="form-group form-actions-end">
+            <button type="submit" class="btn-primary">เพิ่มสมาชิก</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>รายชื่อสมาชิกทั้งหมด</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสสมาชิก</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>เบอร์โทรศัพท์</th>
+                <th>อีเมล</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="membersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: BORROW / RETURN -->
+    <section id="tab-borrow" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>ทำรายการยืมหนังสือ (ค่าปรับเกินกำหนด 10 บาท/วัน)</h2>
+        </div>
+        <form id="borrowForm" class="form-grid" onsubmit="handleBorrowBook(event)">
+          <div class="form-group">
+            <label for="borrowBookSelect">เลือกหนังสือ (เฉพาะเล่มที่พร้อมยืม) *</label>
+            <select id="borrowBookSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="borrowMemberSelect">เลือกสมาชิก *</label>
+            <select id="borrowMemberSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="borrowDueDate">กำหนดวันคืน *</label>
+            <input type="date" id="borrowDueDate" required>
+          </div>
+          <div class="form-group form-actions-end">
+            <button type="submit" class="btn-primary">ยืนยันการยืม</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>ประวัติและสถานะการยืม-คืน</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>หนังสือ</th>
+                <th>ผู้ยืม</th>
+                <th>วันที่ยืม</th>
+                <th>กำหนดคืน</th>
+                <th>ค่าปรับ (10 ฿/วัน)</th>
+                <th>สถานะ / จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="borrowTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      ระบบบริหารจัดการห้องสมุด (LIBRARY) — ข้อมูลบันทึกอัตโนมัติในเบราว์เซอร์ด้วย localStorage
+    </div>
+  </footer>
+
+  <!-- Custom Confirm Modal (No alert/confirm) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-box">
+      <div class="modal-title" id="confirmTitle">ยืนยันการทำรายการ</div>
+      <div class="modal-msg" id="confirmMsg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeConfirmModal()">ยกเลิก</button>
+        <button type="button" class="btn-primary" id="confirmOkBtn">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================
+       1. INLINE SVG ILLUSTRATIONS (3 UNIQUE BANNER ARTWORKS)
+       ========================================================= */
+    const SLIDE_1_BOOK_STACK = `
+      <svg class="book-stack-svg" viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Soft Ground Shadow -->
+        <ellipse cx="182" cy="196" rx="145" ry="16" fill="#062244" fill-opacity="0.32"/>
+
+        <!-- Twinkling Golden Sparkles -->
+        <path class="sparkle" d="M64 48 L67 59 L78 62 L67 65 L64 76 L61 65 L50 62 L61 59 Z" fill="#FDE68A"/>
+        <path class="sparkle sparkle-delay" d="M300 28 L304 42 L318 46 L304 50 L300 64 L296 50 L282 46 L296 42 Z" fill="#FEF08A"/>
+        <circle class="sparkle sparkle-delay-2" cx="44" cy="96" r="3.5" fill="#FDE047"/>
+        <circle class="sparkle" cx="322" cy="92" r="3" fill="#FDE68A"/>
+
+        <!-- Back-Left Small Mini Stack -->
+        <g transform="translate(20, 128)">
+          <path d="M2 24 L56 14 L82 28 L28 38 Z" fill="#92400E"/>
+          <path d="M2 24 L28 38 L28 52 L2 38 Z" fill="#B45309"/>
+          <path d="M28 38 L82 28 L82 42 L28 52 Z" fill="#F5E6C8"/>
+          <path d="M6 12 L58 4 L80 16 L28 25 Z" fill="#2A7A7B"/>
+          <path d="M6 12 L28 25 L28 37 L6 24 Z" fill="#1F5F61"/>
+          <path d="M28 25 L80 16 L80 28 L28 37 Z" fill="#EFE4CC"/>
+        </g>
+
+        <!-- Back-Right Small Mini Stack -->
+        <g transform="translate(250, 114)">
+          <path d="M2 26 L58 14 L86 28 L30 40 Z" fill="#7F1D1D"/>
+          <path d="M2 26 L30 40 L30 56 L2 42 Z" fill="#991B1B"/>
+          <path d="M30 40 L86 28 L86 44 L30 56 Z" fill="#E9DEC8"/>
+          <path d="M8 12 L58 2 L82 14 L32 25 Z" fill="#CA8A04"/>
+          <path d="M8 12 L32 25 L32 39 L8 26 Z" fill="#A16207"/>
+          <path d="M32 25 L82 14 L82 28 L32 39 Z" fill="#FAF0DA"/>
+        </g>
+
+        <!-- MAIN CENTER STACK -->
+        <!-- 1. Bottom Large Royal Blue Hardcover -->
+        <g>
+          <path d="M74 146 L216 124 L274 150 L132 174 Z" fill="#1D63B8"/>
+          <path d="M74 146 L132 174 L132 204 L74 176 Z" fill="#103B73"/>
+          <path d="M86 152 L86 182" stroke="#D9A441" stroke-width="2" stroke-opacity="0.7"/>
+          <path d="M118 167 L118 197" stroke="#D9A441" stroke-width="2" stroke-opacity="0.7"/>
+          <path d="M132 174 L270 151 L270 179 L132 202 Z" fill="#E5E7EB"/>
+          <path d="M136 180 L268 158 M136 186 L268 164 M136 192 L268 170 M136 197 L268 175" stroke="#9CA3AF" stroke-width="1"/>
+          <path d="M74 176 L132 204 L274 180 L274 183 L132 208 L74 180 Z" fill="#0B2952"/>
+          <path d="M144 202 L148 214 L154 201 Z" fill="#F59E0B"/>
+        </g>
+
+        <!-- 2. Dark Forest Green Hardcover -->
+        <g>
+          <path d="M88 122 L212 104 L262 126 L138 145 Z" fill="#1B5E4A"/>
+          <path d="M88 122 L138 145 L138 168 L88 145 Z" fill="#0F3D30"/>
+          <path d="M100 128 L100 151 M126 140 L126 163" stroke="#EAB308" stroke-width="1.6" stroke-opacity="0.65"/>
+          <path d="M138 145 L258 127 L258 148 L138 166 Z" fill="#EFE2C6"/>
+          <path d="M141 151 L256 133 M141 156 L256 138 M141 161 L256 143" stroke="#C7B28E" stroke-width="1"/>
+        </g>
+
+        <!-- 3. Deep Crimson Red Hardcover -->
+        <g>
+          <path d="M82 99 L216 82 L266 104 L132 122 Z" fill="#B91C1C"/>
+          <path d="M82 99 L132 122 L132 143 L82 120 Z" fill="#7F1D1D"/>
+          <path d="M132 122 L262 105 L262 124 L132 141 Z" fill="#EAEAEA"/>
+          <path d="M136 127 L260 110 M136 132 L260 115 M136 137 L260 120" stroke="#9CA3AF" stroke-width="1"/>
+        </g>
+
+        <!-- 4. Warm Ochre / Blue-Edge Book -->
+        <g>
+          <path d="M92 78 L210 64 L256 84 L138 99 Z" fill="#2563EB"/>
+          <path d="M92 78 L138 99 L138 119 L92 98 Z" fill="#1E3A8A"/>
+          <path d="M138 99 L252 85 L252 103 L138 117 Z" fill="#F2E4C8"/>
+          <path d="M142 104 L250 90 M142 109 L250 95 M142 114 L250 100" stroke="#C5AE86" stroke-width="1"/>
+        </g>
+
+        <!-- 5. Golden Yellow Hardcover -->
+        <g>
+          <path d="M98 54 L208 42 L252 60 L142 74 Z" fill="#D99B26"/>
+          <path d="M98 54 L142 74 L142 96 L98 76 Z" fill="#9A6700"/>
+          <path d="M142 74 L248 61 L248 81 L142 94 Z" fill="#FAF0D7"/>
+          <path d="M146 79 L246 66 M146 84 L246 71 M146 89 L246 76" stroke="#C8B282" stroke-width="1"/>
+        </g>
+
+        <!-- 6. Top Bright Red Hardcover -->
+        <g>
+          <path d="M96 34 L212 22 L256 38 L140 52 Z" fill="#DC2626"/>
+          <path d="M96 34 L140 52 L140 68 L96 50 Z" fill="#991B1B"/>
+          <path d="M114 35 L208 26 L222 31 L128 40 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+          <path d="M140 52 L252 39 L252 54 L140 66 Z" fill="#F3F4F6"/>
+          <path d="M144 56 L250 44 M144 60 L250 48 M144 63 L250 51" stroke="#9CA3AF" stroke-width="1"/>
+        </g>
+
+        <!-- 7. OPEN BOOK IN FRONT RIGHT -->
+        <g transform="translate(178, 134)">
+          <path d="M4 34 L72 16 L142 40 L72 68 Z" fill="#7C2D12"/>
+          <path d="M10 30 Q42 18 72 26 L72 60 Q40 46 10 42 Z" fill="#F5EBD6"/>
+          <path d="M72 26 Q104 16 134 36 L134 46 Q104 38 72 60 Z" fill="#EFE0BE"/>
+          <path d="M12 28 Q42 14 72 24 L72 56 Q42 42 12 38 Z" fill="#FFFDF7"/>
+          <path d="M72 24 Q102 12 132 32 L132 42 Q102 32 72 56 Z" fill="#FEF9EC"/>
+          <path d="M72 24 L72 56" stroke="#B4915F" stroke-width="2" stroke-opacity="0.55"/>
+          <path d="M22 30 Q44 23 64 29 M24 35 Q44 28 64 34 M26 40 Q46 33 64 39" stroke="#C7B28E" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M80 28 Q100 22 120 31 M80 34 Q100 28 120 36 M80 40 Q100 34 118 41" stroke="#C7B28E" stroke-width="1.2" stroke-linecap="round"/>
+        </g>
+      </svg>
+    `;
+
+    const SLIDE_2_MEMBER_MEDIA = `
+      <svg class="book-stack-svg" viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Soft Ground Shadow -->
+        <ellipse cx="180" cy="198" rx="130" ry="14" fill="#063935" fill-opacity="0.28"/>
+
+        <!-- Floating Stars -->
+        <path class="sparkle" d="M52 54 L55 64 L65 67 L55 70 L52 80 L49 70 L39 67 L49 64 Z" fill="#FEF08A"/>
+        <path class="sparkle sparkle-delay" d="M312 42 L315 52 L325 55 L315 58 L312 68 L309 58 L299 55 L309 52 Z" fill="#FFFFFF"/>
+        <circle class="sparkle sparkle-delay-2" cx="294" cy="152" r="4" fill="#FDE68A"/>
+
+        <!-- Glowing E-Book Tablet (Back Right) -->
+        <g transform="translate(188, 28) rotate(8)">
+          <rect x="0" y="0" width="112" height="148" rx="16" fill="#0F172A"/>
+          <rect x="7" y="10" width="98" height="122" rx="8" fill="#E0F2FE"/>
+          <rect x="15" y="18" width="82" height="54" rx="6" fill="#0284C7"/>
+          <path d="M26 52 Q42 44 56 50 Q70 44 86 52" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="56" cy="36" r="10" fill="#38BDF8" fill-opacity="0.5"/>
+          <rect x="15" y="82" width="76" height="7" rx="3.5" fill="#94A3B8"/>
+          <rect x="15" y="95" width="58" height="7" rx="3.5" fill="#CBD5E1"/>
+          <rect x="15" y="108" width="66" height="7" rx="3.5" fill="#CBD5E1"/>
+          <circle cx="56" cy="140" r="3.5" fill="#64748B"/>
+        </g>
+
+        <!-- Floating VIP Library Member Card (Front Left) -->
+        <g transform="translate(46, 56) rotate(-7)">
+          <rect x="0" y="0" width="190" height="118" rx="16" fill="#FFFFFF" fill-opacity="0.96"/>
+          <rect x="0" y="0" width="190" height="36" rx="16" fill="#003D82"/>
+          <rect x="0" y="20" width="190" height="16" fill="#003D82"/>
+          <text x="16" y="23" fill="#FFFFFF" font-size="11" font-weight="800" letter-spacing="1">VIP MEMBER</text>
+          <rect x="142" y="10" width="32" height="18" rx="6" fill="#FBBF24"/>
+          <text x="148" y="23" fill="#451A03" font-size="9" font-weight="800">5x</text>
+          <!-- Avatar & Lines -->
+          <circle cx="38" cy="72" r="18" fill="#CCFBF1"/>
+          <circle cx="38" cy="67" r="7" fill="#0F766E"/>
+          <path d="M26 83 C26 77 50 77 50 83" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+          <rect x="68" y="56" width="96" height="10" rx="5" fill="#0F172A"/>
+          <rect x="68" y="72" width="68" height="8" rx="4" fill="#94A3B8"/>
+          <rect x="68" y="86" width="84" height="6" rx="3" fill="#CBD5E1"/>
+        </g>
+
+        <!-- Verified Check Badge -->
+        <g transform="translate(196, 134)">
+          <circle cx="22" cy="22" r="22" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/>
+          <path d="M13 22 L19 28 L31 16" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Wireless Headphones (Audiobook Accent) -->
+        <g transform="translate(246, 118)">
+          <path d="M14 40 C14 14 58 14 58 40" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round"/>
+          <rect x="6" y="34" width="16" height="30" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+          <rect x="50" y="34" width="16" height="30" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+        </g>
+      </svg>
+    `;
+
+    const SLIDE_3_ANALYTICS_DASHBOARD = `
+      <svg class="book-stack-svg" viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Soft Ground Shadow -->
+        <ellipse cx="182" cy="198" rx="135" ry="14" fill="#0A193A" fill-opacity="0.34"/>
+
+        <!-- Floating Sparkles -->
+        <path class="sparkle" d="M54 44 L57 54 L67 57 L57 60 L54 70 L51 60 L41 57 L51 54 Z" fill="#FDE68A"/>
+        <path class="sparkle sparkle-delay" d="M318 46 L321 55 L330 58 L321 61 L318 70 L315 61 L306 58 L315 55 Z" fill="#67E8F9"/>
+
+        <!-- Main Floating Analytics Dashboard Card -->
+        <g transform="translate(52, 26)">
+          <rect x="0" y="0" width="248" height="154" rx="16" fill="#FFFFFF" fill-opacity="0.97"/>
+          <!-- Header bar -->
+          <rect x="0" y="0" width="248" height="28" rx="16" fill="#0F172A"/>
+          <rect x="0" y="14" width="248" height="14" fill="#0F172A"/>
+          <circle cx="16" cy="14" r="4" fill="#F87171"/>
+          <circle cx="29" cy="14" r="4" fill="#FBBF24"/>
+          <circle cx="42" cy="14" r="4" fill="#34D399"/>
+          <rect x="166" y="10" width="64" height="8" rx="4" fill="#334155"/>
+
+          <!-- Rising Bar Chart -->
+          <rect x="20" y="98" width="18" height="36" rx="4" fill="#93C5FD"/>
+          <rect x="46" y="80" width="18" height="54" rx="4" fill="#3B82F6"/>
+          <rect x="72" y="64" width="18" height="70" rx="4" fill="#0284C7"/>
+          <rect x="98" y="48" width="18" height="86" rx="4" fill="#14B88A"/>
+          <rect x="124" y="58" width="18" height="76" rx="4" fill="#0055B3"/>
+
+          <!-- Smooth Teal/Gold Trend Line -->
+          <path d="M29 90 Q55 68 81 56 T133 44" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="29" cy="90" r="4" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2.5"/>
+          <circle cx="81" cy="56" r="4" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2.5"/>
+          <circle cx="133" cy="44" r="4.5" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2"/>
+
+          <!-- Mini Donut Chart -->
+          <g transform="translate(194, 72)">
+            <circle cx="0" cy="0" r="28" stroke="#E2E8F0" stroke-width="10"/>
+            <circle cx="0" cy="0" r="28" stroke="#14B88A" stroke-width="10" stroke-dasharray="115 176" stroke-linecap="round" transform="rotate(-90)"/>
+            <circle cx="0" cy="0" r="28" stroke="#F59E0B" stroke-width="10" stroke-dasharray="38 176" stroke-dashoffset="-115" stroke-linecap="round" transform="rotate(-90)"/>
+            <text x="0" y="5" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="800">92%</text>
+          </g>
+          <rect x="164" y="114" width="60" height="7" rx="3.5" fill="#CBD5E1"/>
+          <rect x="172" y="126" width="44" height="6" rx="3" fill="#E2E8F0"/>
+        </g>
+
+        <!-- Stylized Magnifying Glass Inspecting Data -->
+        <g transform="translate(232, 118) rotate(-18)">
+          <rect x="26" y="44" width="12" height="38" rx="6" fill="#1E293B"/>
+          <rect x="28" y="48" width="8" height="30" rx="4" fill="#F59E0B"/>
+          <circle cx="32" cy="26" r="26" fill="#38BDF8" fill-opacity="0.26" stroke="#FFFFFF" stroke-width="6"/>
+          <path d="M18 16 C22 10 30 9 36 12" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </svg>
+    `;
+
+    document.querySelectorAll('.banner-slot-1').forEach(slot => {
+      slot.innerHTML = SLIDE_1_BOOK_STACK;
+    });
+    document.querySelectorAll('.banner-slot-2').forEach(slot => {
+      slot.innerHTML = SLIDE_2_MEMBER_MEDIA;
+    });
+    document.querySelectorAll('.banner-slot-3').forEach(slot => {
+      slot.innerHTML = SLIDE_3_ANALYTICS_DASHBOARD;
+    });
+
+    /* =========================================================
+       2. LIBRARY MANAGEMENT SYSTEM LOGIC (LOCALSTORAGE)
+       ========================================================= */
+    const STORAGE_KEY = 'library_naiin_v1';
+    const FINE_PER_DAY = 10;
+
+    function offsetDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    const defaultData = {
+      books: [
+        { id: 'B001', title: 'บริหารธุรกิจยุค AI', author: 'ดร. สมชาย ใจดี', category: 'บริหารธุรกิจ', format: 'เล่มจริง', isbn: '978-616-001-001-1', status: 'available', featured: true },
+        { id: 'B002', title: 'การพัฒนาเว็บด้วย HTML & CSS', author: 'นภัสสร พัฒนา', category: 'เทคโนโลยี', format: 'E-Book', isbn: '978-616-001-002-8', status: 'borrowed', featured: true },
+        { id: 'B003', title: 'จิตวิทยาการลงทุน', author: 'มอร์แกน เฮาเซิล', category: 'การเงิน', format: 'หนังสือเสียง', isbn: '978-616-001-003-5', status: 'available', featured: true },
+        { id: 'B004', title: 'ออกแบบ UX/UI ให้ใช้งานง่าย', author: 'ธนาวุฒิ ศิลป์ดี', category: 'เทคโนโลยี', format: 'เล่มจริง', isbn: '978-616-001-004-2', status: 'available', featured: true },
+        { id: 'B005', title: 'ประวัติศาสตร์เศรษฐกิจไทย', author: 'ศ.ดร. วิภาวรรณ', category: 'ประวัติศาสตร์', format: 'เล่มจริง', isbn: '978-616-001-005-9', status: 'available', featured: true },
+        { id: 'B006', title: 'นิสัยจิ๋วเปลี่ยนชีวิต', author: 'เจมส์ เคลียร์', category: 'พัฒนาตนเอง', format: 'E-Book', isbn: '978-616-001-006-6', status: 'available', featured: false }
+      ],
+      members: [
+        { id: 'M001', name: 'นายกิตติพงศ์ วัฒนกุล', phone: '081-234-5678', email: 'kittipong@example.com' },
+        { id: 'M002', name: 'นางสาวแพรวา สุขใจ', phone: '089-876-5432', email: 'praewa@example.com' },
+        { id: 'M003', name: 'นายธนากร รุ่งเรือง', phone: '086-555-0199', email: 'thanakorn@example.com' }
+      ],
+      borrows: [
+        {
+          id: 'BR001',
+          bookId: 'B002',
+          memberId: 'M001',
+          borrowDate: offsetDate(-10),
+          dueDate: offsetDate(-3),
+          returnDate: null
+        }
+      ]
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
+          return JSON.parse(JSON.stringify(defaultData));
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultData));
+      }
+    }
+
+    let state = loadData();
+    let currentSlide = 0;
+    let slideTimer = null;
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      document.getElementById('confirmOkBtn').onclick = () => {
+        closeConfirmModal();
+        onConfirm();
+      };
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    function calcFine(dueDateStr, returnDateStr) {
+      const due = new Date(dueDateStr + 'T00:00:00');
+      const end = returnDateStr ? new Date(returnDateStr + 'T00:00:00') : new Date(offsetDate(0) + 'T00:00:00');
+      const diffDays = Math.floor((end - due) / (1000 * 60 * 60 * 24));
+      return diffDays > 0 ? diffDays * FINE_PER_DAY : 0;
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      document.querySelectorAll('.quick-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    function toggleCategoryDrawer() {
+      document.getElementById('categoryDrawer').classList.toggle('open');
+    }
+
+    function handleGlobalSearch(val) {
+      const activeTab = document.querySelector('.tab-panel.active')?.id;
+      if (val.trim() && activeTab !== 'tab-search') {
+        switchTab('search');
+      }
+      renderSearchCatalog();
+    }
+
+    function selectCategoryChip(cat) {
+      document.getElementById('filterCategory').value = cat;
+      document.getElementById('categoryDrawer').classList.remove('open');
+      switchTab('search');
+    }
+
+    /* Carousel */
+    function initCarousel() {
+      const dotsWrap = document.getElementById('carouselDots');
+      dotsWrap.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'carousel-dot' + (i === currentSlide ? ' active' : '');
+        dot.onclick = () => goToSlide(i);
+        dotsWrap.appendChild(dot);
+      }
+      clearInterval(slideTimer);
+      slideTimer = setInterval(() => goToSlide((currentSlide + 1) % 3), 5000);
+    }
+
+    function goToSlide(idx) {
+      currentSlide = idx;
+      document.getElementById('carouselTrack').style.transform = `translateX(-${idx * 100}%)`;
+      document.querySelectorAll('.carousel-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+
+    /* Render Helpers */
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function createBookCardHTML(book, idx) {
+      const colorIdx = idx % 5;
+      const isAvail = book.status === 'available';
+      return `
+        <div class="book-card">
+          <div class="book-cover cover-${colorIdx}">
+            ${book.featured ? '<span class="ribbon">แนะนำ</span>' : ''}
+            <span class="status-pill ${isAvail ? 'pill-available' : 'pill-borrowed'}">
+              ${isAvail ? 'พร้อมยืม' : 'ถูกยืม'}
+            </span>
+            <div class="cover-title">${escapeHtml(book.title)}</div>
+          </div>
+          <div class="book-info">
+            <div class="book-name">${escapeHtml(book.title)}</div>
+            <div class="book-author">${escapeHtml(book.author)}</div>
+            <div class="book-meta">
+              <span class="format-tag">${escapeHtml(book.format)}</span>
+              <span>${escapeHtml(book.category)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCategories() {
+      const cats = [...new Set(state.books.map(b => b.category))];
+      const chipsEl = document.getElementById('categoryChips');
+      chipsEl.innerHTML = `<button type="button" class="cat-chip" onclick="selectCategoryChip('')">ทั้งหมด</button>` +
+        cats.map(c => `<button type="button" class="cat-chip" onclick="selectCategoryChip('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join('');
+
+      const filterSel = document.getElementById('filterCategory');
+      const prev = filterSel.value;
+      filterSel.innerHTML = `<option value="">ทุกหมวดหมู่</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      filterSel.value = prev;
+    }
+
+    function renderDashboard() {
+      const totalBooks = state.books.length;
+      const availBooks = state.books.filter(b => b.status === 'available').length;
+      const activeBorrows = state.borrows.filter(br => !br.returnDate);
+      const returnedCount = state.borrows.length - activeBorrows.length;
+
+      let totalFine = 0;
+      let overdueCount = 0;
+      state.borrows.forEach(br => {
+        const f = calcFine(br.dueDate, br.returnDate);
+        totalFine += f;
+        if (!br.returnDate && f > 0) overdueCount++;
+      });
+
+      document.getElementById('kpiTotalBooks').textContent = totalBooks;
+      document.getElementById('kpiAvailableBooks').textContent = `พร้อมยืม ${availBooks} เล่ม`;
+      document.getElementById('kpiTotalMembers').textContent = state.members.length;
+      document.getElementById('kpiBorrowed').textContent = activeBorrows.length;
+      document.getElementById('kpiReturned').textContent = `คืนแล้ว ${returnedCount} รายการ`;
+      document.getElementById('kpiTotalFine').textContent = `${totalFine.toLocaleString()} ฿`;
+      document.getElementById('kpiOverdueCount').textContent = `เกินกำหนด ${overdueCount} รายการ`;
+      document.getElementById('activeBorrowBadge').textContent = activeBorrows.length;
+
+      document.getElementById('featuredBooksRow').innerHTML = state.books.map((b, i) => createBookCardHTML(b, i)).join('');
+    }
+
+    function renderSearchCatalog() {
+      const q = (document.getElementById('globalSearch').value || '').toLowerCase().trim();
+      const cat = document.getElementById('filterCategory').value;
+      const fmt = document.getElementById('filterFormat').value;
+      const st = document.getElementById('filterStatus').value;
+
+      const list = state.books.filter(b => {
+        const matchQ = !q || [b.title, b.author, b.category, b.isbn].some(v => (v || '').toLowerCase().includes(q));
+        const matchC = !cat || b.category === cat;
+        const matchF = !fmt || b.format === fmt;
+        const matchS = !st || b.status === st;
+        return matchQ && matchC && matchF && matchS;
+      });
+
+      document.getElementById('searchResultCount').textContent = `${list.length} รายการ`;
+      const grid = document.getElementById('searchBooksGrid');
+      grid.innerHTML = list.length
+        ? list.map((b, i) => createBookCardHTML(b, i)).join('')
+        : '<p style="color:#64748B;grid-column:1/-1;text-align:center;padding:24px;">ไม่พบหนังสือที่ตรงกับเงื่อนไขการค้นหา</p>';
+    }
+
+    function renderBooksTable() {
+      document.getElementById('booksTableBody').innerHTML = state.books.map(b => `
+        <tr>
+          <td><strong>${escapeHtml(b.title)}</strong></td>
+          <td>${escapeHtml(b.author)}</td>
+          <td>${escapeHtml(b.category)}</td>
+          <td>${escapeHtml(b.format)}</td>
+          <td><span class="badge ${b.status === 'available' ? 'badge-green' : 'badge-red'}">${b.status === 'available' ? 'พร้อมยืม' : 'ถูกยืม'}</span></td>
+          <td>
+            <button type="button" class="btn-sm btn-edit" onclick="editBook('${b.id}')">แก้ไข</button>
+            <button type="button" class="btn-sm btn-del" onclick="deleteBook('${b.id}')">ลบ</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderMembersTable() {
+      document.getElementById('membersTableBody').innerHTML = state.members.map(m => `
+        <tr>
+          <td><strong>${escapeHtml(m.id)}</strong></td>
+          <td>${escapeHtml(m.name)}</td>
+          <td>${escapeHtml(m.phone)}</td>
+          <td>${escapeHtml(m.email || '-')}</td>
+          <td><button type="button" class="btn-sm btn-del" onclick="deleteMember('${m.id}')">ลบ</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBorrowSection() {
+      const availBooks = state.books.filter(b => b.status === 'available');
+      document.getElementById('borrowBookSelect').innerHTML = availBooks.length
+        ? availBooks.map(b => `<option value="${b.id}">${escapeHtml(b.title)} (${escapeHtml(b.format)})</option>`).join('')
+        : '<option value="">ไม่มีหนังสือที่พร้อมยืม</option>';
+
+      document.getElementById('borrowMemberSelect').innerHTML = state.members.length
+        ? state.members.map(m => `<option value="${m.id}">${escapeHtml(m.id)} - ${escapeHtml(m.name)}</option>`).join('')
+        : '<option value="">ยังไม่มีสมาชิก</option>';
+
+      const dueInput = document.getElementById('borrowDueDate');
+      if (!dueInput.value) dueInput.value = offsetDate(7);
+
+      document.getElementById('borrowTableBody').innerHTML = state.borrows.map(br => {
+        const book = state.books.find(b => b.id === br.bookId);
+        const member = state.members.find(m => m.id === br.memberId);
+        const fine = calcFine(br.dueDate, br.returnDate);
+        const isReturned = !!br.returnDate;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(book ? book.title : br.bookId)}</strong></td>
+            <td>${escapeHtml(member ? member.name : br.memberId)}</td>
+            <td>${br.borrowDate}</td>
+            <td>${br.dueDate}</td>
+            <td style="color:${fine > 0 ? '#D93838' : '#15803D'};font-weight:700;">${fine.toLocaleString()} ฿</td>
+            <td>
+              ${isReturned
+                ? `<span class="badge badge-gray">คืนแล้ว (${br.returnDate})</span>`
+                : `<button type="button" class="btn-sm btn-return" onclick="returnBook('${br.id}')">รับคืนหนังสือ</button>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderDashboard();
+      renderSearchCatalog();
+      renderBooksTable();
+      renderMembersTable();
+      renderBorrowSection();
+    }
+
+    /* Book CRUD */
+    function handleSaveBook(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editBookId').value;
+      const payload = {
+        title: document.getElementById('bookTitle').value.trim(),
+        author: document.getElementById('bookAuthor').value.trim(),
+        category: document.getElementById('bookCategory').value.trim(),
+        format: document.getElementById('bookFormat').value,
+        isbn: document.getElementById('bookIsbn').value.trim()
+      };
+
+      if (editId) {
+        const idx = state.books.findIndex(b => b.id === editId);
+        if (idx !== -1) state.books[idx] = { ...state.books[idx], ...payload };
+        showToast('แก้ไขข้อมูลหนังสือเรียบร้อยแล้ว');
+      } else {
+        state.books.unshift({
+          id: 'B' + Date.now().toString().slice(-4),
+          ...payload,
+          status: 'available',
+          featured: true
+        });
+        showToast('เพิ่มหนังสือใหม่เรียบร้อยแล้ว');
+      }
+
+      saveData();
+      resetBookForm();
+      renderAll();
+    }
+
+    function editBook(id) {
+      const b = state.books.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('editBookId').value = b.id;
+      document.getElementById('bookTitle').value = b.title;
+      document.getElementById('bookAuthor').value = b.author;
+      document.getElementById('bookCategory').value = b.category;
+      document.getElementById('bookFormat').value = b.format;
+      document.getElementById('bookIsbn').value = b.isbn || '';
+      document.getElementById('bookSubmitBtn').textContent = 'อัปเดตหนังสือ';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetBookForm() {
+      document.getElementById('bookForm').reset();
+      document.getElementById('editBookId').value = '';
+      document.getElementById('bookSubmitBtn').textContent = 'บันทึกหนังสือ';
+    }
+
+    function deleteBook(id) {
+      openConfirmModal('ลบหนังสือ', 'ต้องการลบหนังสือเล่มนี้ใช่หรือไม่?', () => {
+        state.books = state.books.filter(b => b.id !== id);
+        saveData();
+        renderAll();
+        showToast('ลบหนังสือเรียบร้อยแล้ว');
+      });
+    }
+
+    /* Member CRUD */
+    function handleSaveMember(e) {
+      e.preventDefault();
+      const newMember = {
+        id: 'M' + String(state.members.length + 1).padStart(3, '0'),
+        name: document.getElementById('memberName').value.trim(),
+        phone: document.getElementById('memberPhone').value.trim(),
+        email: document.getElementById('memberEmail').value.trim()
+      };
+      state.members.push(newMember);
+      saveData();
+      document.getElementById('memberForm').reset();
+      renderAll();
+      showToast('ลงทะเบียนสมาชิกใหม่เรียบร้อยแล้ว');
+    }
+
+    function deleteMember(id) {
+      openConfirmModal('ลบสมาชิก', 'ต้องการลบสมาชิกรายนี้ใช่หรือไม่?', () => {
+        state.members = state.members.filter(m => m.id !== id);
+        saveData();
+        renderAll();
+        showToast('ลบสมาชิกเรียบร้อยแล้ว');
+      });
+    }
+
+    /* Borrow & Return */
+    function handleBorrowBook(e) {
+      e.preventDefault();
+      const bookId = document.getElementById('borrowBookSelect').value;
+      const memberId = document.getElementById('borrowMemberSelect').value;
+      const dueDate = document.getElementById('borrowDueDate').value;
+      if (!bookId || !memberId) return showToast('กรุณาเลือกหนังสือและสมาชิก');
+
+      const book = state.books.find(b => b.id === bookId);
+      if (book) book.status = 'borrowed';
+
+      state.borrows.unshift({
+        id: 'BR' + Date.now().toString().slice(-4),
+        bookId,
+        memberId,
+        borrowDate: offsetDate(0),
+        dueDate,
+        returnDate: null
+      });
+      saveData();
+      renderAll();
+      showToast('บันทึกรายการยืมหนังสือเรียบร้อยแล้ว');
+    }
+
+    function returnBook(borrowId) {
+      const br = state.borrows.find(x => x.id === borrowId);
+      if (!br || br.returnDate) return;
+      br.returnDate = offsetDate(0);
+      const book = state.books.find(b => b.id === br.bookId);
+      if (book) book.status = 'available';
+      const fine = calcFine(br.dueDate, br.returnDate);
+      saveData();
+      renderAll();
+      showToast(fine > 0 ? `รับคืนเรียบร้อย (ค่าปรับ ${fine} บาท)` : 'รับคืนหนังสือเรียบร้อยแล้ว');
+    }
+
+    function resetDemoData() {
+      openConfirmModal('รีเซ็ตข้อมูลตัวอย่าง', 'ต้องการรีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นใช่หรือไม่?', () => {
+        state = JSON.parse(JSON.stringify(defaultData));
+        saveData();
+        renderAll();
+        showToast('รีเซ็ตข้อมูลตัวอย่างเรียบร้อยแล้ว');
+      });
+    }
+
+    /* Init */
+    initCarousel();
+    renderAll();
+  </script>
+</body>
+</html>
